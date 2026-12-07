@@ -1,0 +1,13 @@
+{
+    "vocabulary": {
+        "o:namespace_uri": "https://example.org/vocabs/stale/",
+        "o:prefix": "stale",
+        "o:label": "Stale",
+        "o:comment": "Test"
+    },
+    "strategy": "file",
+    "options": {
+        "file": "stale.ttl",
+        "format": "turtle"
+    }
+}

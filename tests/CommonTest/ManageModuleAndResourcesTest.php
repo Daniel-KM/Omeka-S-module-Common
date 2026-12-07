@@ -189,6 +189,32 @@ class ManageModuleAndResourcesTest extends AbstractTestCase
         }
     }
 
+    /**
+     * Only the vocabularies created or modified are returned.
+     */
+    public function testUpdateVocabulariesReturnsOnlyChangedVocabularies(): void
+    {
+        $this->loginAsAdmin();
+        $connection = $this->getService('Omeka\Connection');
+        $directory = dirname(__DIR__) . '/fixtures/vocabularies';
+        try {
+            $this->assertSame(['stale'], $this->manager->updateVocabularies('Common', $directory));
+            $this->getEntityManager()->clear();
+            $this->assertSame([], $this->manager->updateVocabularies('Common', $directory));
+
+            $connection->executeStatement('UPDATE `property` `p` JOIN `vocabulary` `v` ON `v`.`id` = `p`.`vocabulary_id` SET `p`.`label` = "Old start" WHERE `v`.`prefix` = "stale" AND `p`.`local_name` = "start"');
+            $this->getEntityManager()->clear();
+            $this->assertSame(['stale'], $this->manager->updateVocabularies('Common', $directory));
+            $this->assertSame('Start', $connection->fetchOne('SELECT `p`.`label` FROM `property` `p` JOIN `vocabulary` `v` ON `v`.`id` = `p`.`vocabulary_id` WHERE `v`.`prefix` = "stale" AND `p`.`local_name` = "start"'));
+        } finally {
+            foreach (['property', 'resource_class'] as $table) {
+                $connection->executeStatement("DELETE `t` FROM `$table` `t` JOIN `vocabulary` `v` ON `v`.`id` = `t`.`vocabulary_id` WHERE `v`.`prefix` = 'stale'");
+            }
+            $connection->executeStatement('DELETE FROM `vocabulary` WHERE `prefix` = "stale"');
+            $this->getEntityManager()->clear();
+        }
+    }
+
     // =========================================================================
     // Resource template check tests
     // =========================================================================
