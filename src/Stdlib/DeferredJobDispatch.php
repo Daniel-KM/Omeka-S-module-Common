@@ -104,6 +104,10 @@ class DeferredJobDispatch
             $dispatcher = $this->services
                 ->get(Dispatcher::class);
         } catch (\Throwable $e) {
+            $this->logError(
+                'The deferred jobs cannot be dispatched: {message}', // @translate
+                ['message' => $e->getMessage()]
+            );
             return;
         }
 
@@ -125,9 +129,29 @@ class DeferredJobDispatch
                         $data['class'], $args
                     );
                 } catch (\Throwable $e) {
-                    // Silently fail during shutdown.
+                    // The request is ending, so the error is only logged.
+                    $this->logError(
+                        'The deferred job {class} cannot be dispatched: {message}', // @translate
+                        ['class' => $data['class'], 'message' => $e->getMessage()]
+                    );
                 }
             }
+        }
+    }
+
+    /**
+     * Log an error without failing, since the logger may be unavailable during
+     * the shutdown.
+     */
+    protected function logError(string $message, array $context): void
+    {
+        try {
+            $this->services->get('Omeka\Logger')->err($message, $context);
+        } catch (\Throwable $e) {
+            error_log(strtr($message, array_combine(
+                array_map(fn ($key) => '{' . $key . '}', array_keys($context)),
+                array_map('strval', $context)
+            )));
         }
     }
 
