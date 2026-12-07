@@ -192,3 +192,12 @@ if (version_compare($oldVersion, '3.4.97', '<')) {
 
     \Common\Stdlib\TrustedProxies::autoDetect($services);
 }
+
+if (version_compare($oldVersion, '3.4.98', '<')) {
+    // The reports of the checks (module Easy Admin) and the outputs of the jobs
+    // (module Spreadsheet) are protected too.
+    $config = $services->get('Config');
+    $basePath = $config['file_store']['local']['base_path'] ?? null ?: (OMEKA_PATH . '/files');
+    $directoryManager = new \Common\Stdlib\DirectoryManager($services->get('Omeka\Logger'));
+    $directoryManager->protectSensitiveDirectories($basePath);
+}
