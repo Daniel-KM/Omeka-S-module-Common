@@ -401,6 +401,67 @@ class ManageModuleAndResources
     }
 
     /**
+     * Create or update the vocabularies of a module from its json files.
+     *
+     * The files are the ones of the directory "data/vocabularies" of the
+     * module, or of the specified directory.
+     *
+     * @return string[] Prefixes of the vocabularies created or modified, so a
+     * message can be displayed only when something changed.
+     */
+    public function updateVocabularies(string $module, ?string $directory = null): array
+    {
+        if (!$directory) {
+            $modulePath = $this->resolveModulePath($module);
+            $directory = ($modulePath ?? OMEKA_PATH . '/modules/' . $module) . '/data/vocabularies';
+        }
+        $updated = [];
+        foreach ($this->listFilesInDir($directory, ['json']) as $filepath) {
+            $data = $this->getJsonArrayFromFile($filepath);
+            if (!$data || empty($data['vocabulary']['o:prefix'])) {
+                continue;
+            }
+            $file = $data['options']['file'] ?? null;
+            if ($file && !$this->isUrl($file) && strpos($file, '/') !== 0) {
+                $data['options']['file'] = $directory . '/' . $file;
+            }
+            $before = $this->vocabularySnapshot($data);
+            $this->createOrUpdateVocabulary($data, $module);
+            if ($before !== $this->vocabularySnapshot($data)) {
+                $updated[] = $data['vocabulary']['o:prefix'];
+            }
+        }
+        return $updated;
+    }
+
+    /**
+     * Get the vocabulary and its members as stored, to check for changes.
+     */
+    protected function vocabularySnapshot(array $vocabularyData): ?array
+    {
+        $connection = $this->services->get('Omeka\Connection');
+        $vocabulary = $connection->fetchAssociative(
+            'SELECT `id`, `namespace_uri`, `prefix`, `label`, `comment` FROM `vocabulary` WHERE `namespace_uri` IN (?, ?) OR `prefix` = ? ORDER BY `id` LIMIT 1',
+            [
+                $vocabularyData['vocabulary']['o:namespace_uri'] ?? '',
+                $vocabularyData['update']['namespace_uri'] ?? '',
+                $vocabularyData['vocabulary']['o:prefix'],
+            ]
+        );
+        if (!$vocabulary) {
+            return null;
+        }
+        $members = [];
+        foreach (['resource_class', 'property'] as $table) {
+            $members[$table] = $connection->fetchAllAssociative(
+                "SELECT `id`, `local_name`, `label`, `comment` FROM `$table` WHERE `vocabulary_id` = ? ORDER BY `id`",
+                [$vocabulary['id']]
+            );
+        }
+        return [$vocabulary, $members];
+    }
+
+    /**
      * Create a vocabulary, with a check of its existence before.
      *
      * @throws \Omeka\Api\Exception\RuntimeException
