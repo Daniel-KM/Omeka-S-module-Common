@@ -16,6 +16,13 @@
     #sidebar-search {
         overflow: hidden;
 
+        /* Fix for Omeka S < 4.2. */
+        & > .sidebar-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
         & form {
             flex: 1 1 0;
             display: flex;
