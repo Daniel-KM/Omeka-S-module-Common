@@ -983,6 +983,12 @@ saved:
   Secret elements, encrypts them with the service `Omeka\Cipher` on save, keeps
   the current value on empty submission, and clears it when the companion
   `{name}_remove` checkbox is checked. Display is handled by `blankSecretFields()`.
+- Main, site and user settings (`SettingsFieldset`, `SiteSettingsFieldset`,
+  `UserSettingsFieldset`): nothing to do either. The core controllers save these
+  forms without event, so the trait `handleAnySettings()` prepares each Secret
+  element (`prepareSecretSettings()`) and the element filters its own value with
+  the same three rules (`Secret::filterSecret()`). The stored value is never
+  rendered.
 - Entity or resource form  (saved through an api adapter, not the trait): apply
   the same three rules in the adapter `hydrate()`: encrypt the non-empty value
   with `Omeka\Cipher`, keep the existing stored value when the submission is
@@ -1013,20 +1019,11 @@ Secrets are only encrypted when a key is configured (auto-generated in `config/s
 on install, or the environment variable `OMEKA_SECRET_KEY`); otherwise they are
 stored clear.
 
-**Scope / current limitation.** The trait wires the Secret handling
-(`blankSecretFields` on display, `applySecretFields` on save) only in the module
-**config form** (`getConfigForm()` / `handleConfigForm()`). It is **not** applied
-to the main settings, site settings, user settings, or theme settings pages:
-`handleAnySettings()` builds the fieldset but calls neither, and there is no
-theme-settings handler at all. A Secret element placed in a `SettingsFieldset`,
-`SiteSettingsFieldset`, `UserSettingsFieldset`, or a theme settings would
-therefore be rendered with its stored value in the HTML (no blanking) and saved
-as-is (no encryption) — worse than a plain text field. Until this is wired,
-
-- use `Secret` only in a module **config form**, or
-- handle encryption, blanking, keep-on-empty and the raw-post `{name}_remove`
-  flag yourself in whatever code builds and saves that particular form (see the
-  entity/adapter case above).
+**Current limitation.** The theme settings are not handled: a Secret element in
+the config of a theme would be rendered with its stored value and saved as is.
+Use it only in a module config form or in the main, site and user settings, or
+handle the rules yourself in the code that builds and saves the form (see the
+entity/adapter case above).
 
 ### Installing resources
 
@@ -1051,13 +1048,31 @@ if (!class_exists(\Common\ManageModuleAndResources::class, false)) {
 }
 ```
 
+To update the vocabularies of a module from its files `data/vocabularies/*.json`
+in an upgrade script, use `updateVocabularies()`. It returns the prefixes of the
+vocabularies created or modified, so a message can be displayed only when
+something changed. The key `update` of the json file allows to rename the old
+namespace uri and the old local names of the classes and the properties.
+
+```php
+if (version_compare($oldVersion, '3.4.8', '<')) {
+    $updated = $this->getManageModuleAndResources()->updateVocabularies(__NAMESPACE__);
+    if ($updated) {
+        $messenger->addSuccess(new PsrMessage(
+            'The vocabularies "{prefixes}" were updated.', // @translate
+            ['prefixes' => implode('", "', $updated)]
+        ));
+    }
+}
+```
+
 
 TODO
 ----
 
 - [ ] Use key "psr_log" instead of "log" (see https://docs.laminas.dev/laminas-log/service-manager/#psrloggerabstractadapterfactory).
 - [ ] Use materialized views for EasyMeta?
-- [ ] Wire the Secret handling (blank/encrypt/keep/remove) into main/site/user/theme settings pages, not only module config forms (see [pull request #2529](https://github.com/omeka/omeka-s/pull/2529)).
+- [ ] Wire the Secret handling (blank/encrypt/keep/remove) into the theme settings (see [pull request #2529](https://github.com/omeka/omeka-s/pull/2529)).
 
 
 Warning
