@@ -165,7 +165,10 @@ class FormTabs extends AbstractHelper
             // values, unlike the core one that flattens them.
             $helpers = $view->getHelperPluginManager();
             foreach (['formCollectionElementGroupsNested', 'formCollectionElementGroups'] as $helper) {
-                if ($helpers->has($helper)) {
+                // The nested renderer extends the core one, added in Omeka S 4.
+                if ($helpers->has($helper)
+                    && class_exists(\Omeka\Form\View\Helper\FormCollectionElementGroups::class)
+                ) {
                     return $view->plugin($helper)->render($fieldset);
                 }
             }
