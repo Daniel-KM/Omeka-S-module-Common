@@ -437,8 +437,8 @@ trait MessagePreparerTrait
         $placeholders['resources_links'] = implode(', ', array_map(
             fn ($rid) => sprintf(
                 '<a href="%s">%s</a>',
-                htmlspecialchars((string) $urls[$rid]),
-                htmlspecialchars((string) $titles[$rid])
+                htmlspecialchars((string) $urls[$rid], ENT_QUOTES | ENT_SUBSTITUTE),
+                htmlspecialchars((string) $titles[$rid], ENT_QUOTES | ENT_SUBSTITUTE)
             ),
             array_keys($urls)
         ));
