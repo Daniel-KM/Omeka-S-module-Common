@@ -119,10 +119,10 @@ class DirectoryManager
      * Protect the sensitive sub-directories of a base directory (usually
      * "files/") with a deny-all .htaccess.
      *
-     * Server side or sensitive directories (backup, import, export, log, temp,
-     * contribution…) are protected; public media and derivative directories
-     * (original, large, tile, iiif, asset, zip…) are never touched. An existing
-     * .htaccess is never overwritten.
+     * Server side or sensitive directories (backup, check, import, export, log,
+     * temp, contribution…) are protected; public media and derivative
+     * directories (original, large, tile, iiif, asset, zip…) are never touched.
+     * An existing .htaccess is never overwritten.
      *
      * @param string $baseDir Absolute path scanned for sub-directories.
      * @return array<string> Names of the directories protected by this call.
@@ -169,7 +169,7 @@ class DirectoryManager
     public function isSensitiveDir(string $name): bool
     {
         return (bool) preg_match(
-            '/(backup|bkp|dump|sql|import|export|log|temp|tmp|trash|contribution|contactus|userdata|private|preload|result|meminfo|triplestore|noid)/i',
+            '/(backup|bkp|check|dump|sql|import|export|log|output|temp|tmp|trash|contribution|contactus|userdata|private|preload|result|spreadsheet|meminfo|triplestore|noid)/i',
             $name
         );
     }
