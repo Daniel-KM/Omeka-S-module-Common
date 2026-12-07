@@ -1163,17 +1163,19 @@ class ManageModuleAndResources
             return $fileOrUrl;
         }
 
-        // Check if this is already the full path.
+        // Check if this is already the full path. The resolved path of the
+        // module may be outside of the modules directory (symlink).
         $modulesPath = OMEKA_PATH . '/modules/';
         $composerModulesPath = OMEKA_PATH . '/composer-addons/modules/';
+        $modulePath = $module ? $this->resolveModulePath($module) : null;
         if (strncmp($fileOrUrl, $modulesPath, strlen($modulesPath)) === 0
             || strncmp($fileOrUrl, $composerModulesPath, strlen($composerModulesPath)) === 0
+            || ($modulePath && strncmp($fileOrUrl, $modulePath . '/', strlen($modulePath) + 1) === 0)
         ) {
             $filepath = $fileOrUrl;
         } elseif (!$module) {
             return null;
         } else {
-            $modulePath = $this->resolveModulePath($module);
             $filepath = ($modulePath ?? $modulesPath . $module) . '/data/' . ($dataDirectory ? $dataDirectory . '/' : '') . $fileOrUrl;
         }
 
